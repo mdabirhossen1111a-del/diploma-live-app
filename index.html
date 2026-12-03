@@ -426,7 +426,7 @@ window.SCC_BAKED = null; /*__SCC_BAKED_SLOT__*/
 <script>
 'use strict';
 /* ================= Satkhira City College — Diploma Live App (v1) ================= */
-var APP_VERSION = 11;
+var APP_VERSION = 12;
 
 /* ---------- tiny safe storage (device localStorage; in-memory fallback) ---------- */
 var store = (function(){
@@ -840,7 +840,7 @@ function updateStatusText(){
   if (updateState === 'available' && latestAppVersion > APP_VERSION) return 'Notun version v' + latestAppVersion + ' eseche — update korte tap korun.';
   if (updateState === 'done') return 'Update hoye geche — ekhon v' + APP_VERSION + ' cholche.';
   if (latestAppVersion > 0 && latestAppVersion <= APP_VERSION) return 'Tomar app ekdom notun (v' + APP_VERSION + ').';
-  return 'App version: v' + APP_VERSION + ' — notun version ache kina dekhte tap korun.';
+  return 'App version: v' + APP_VERSION + ' — tap korlei notun version thakle update hoye jabe.';
 }
 function refreshUpdateRow(){ var p = document.getElementById('updTxt'); if (p) p.textContent = updateStatusText(); }
 function checkForAppUpdate(){
@@ -855,12 +855,20 @@ function checkForAppUpdate(){
   try { Android.checkUpdate(APP_VERSION); }
   catch(e){ updateState = 'idle'; refreshUpdateRow(); toast('Check kora jayni — internet dekhe abar try korun.'); }
 }
-/* Native side theke call hoy: check sesh hole latest version janay. */
+/* Native side theke call hoy: check sesh hole latest version janay.
+   v12: ek tap-ei update — check-e notun version pele sathe sathe apply
+   kore dao. Age aro ekbar tap korte hoto bole mone hoto update hocche na. */
 window.__onUpdateChecked = function(latest){
   latest = parseInt(latest, 10) || 0;
   latestAppVersion = latest;
-  if (latest > APP_VERSION){ updateState = 'available'; toast('Notun version v' + latest + ' eseche!'); }
-  else { updateState = 'idle'; toast('Tomar app ekdom notun (v' + APP_VERSION + ').'); }
+  if (latest > APP_VERSION){
+    updateState = 'applying'; refreshUpdateRow();
+    toast('Notun version v' + latest + ' eseche — update hocche…');
+    try { if (hasUpdateBridge()) Android.applyUpdate(); else throw new Error('no bridge'); }
+    catch(e){ updateState = 'available'; refreshUpdateRow(); toast('Update korte abar tap korun.'); }
+    return;
+  }
+  updateState = 'idle'; toast('Tomar app ekdom notun (v' + APP_VERSION + ').');
   refreshUpdateRow();
 };
 window.__onUpdateError = function(msg){ updateState = 'idle'; refreshUpdateRow(); toast(msg || 'Update check kora jayni.'); };
