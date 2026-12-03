@@ -363,15 +363,6 @@
         <div class="lb2" id="latestBox"></div>
       </div>
 
-      <div class="import-card">
-        <h3><svg viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg> Import Update File</h3>
-        <p>Students: if the admin shares an <b>update file</b>, import it here to get the newest notices, routine, results, books and links. No PIN needed. If the file picker does not open, tap the box again.</p>
-        <div class="file-pick">
-          <input type="file" id="studentImport" accept=".html,.htm,text/html">
-        </div>
-        <p class="prog" id="importProg"></p>
-      </div>
-
       <div class="home-foot">
         <span class="cap">🎓</span>
         <small>Developed by</small>
@@ -435,7 +426,7 @@ window.SCC_BAKED = null; /*__SCC_BAKED_SLOT__*/
 <script>
 'use strict';
 /* ================= Satkhira City College — Diploma Live App (v1) ================= */
-var APP_VERSION = 10;
+var APP_VERSION = 11;
 
 /* ---------- tiny safe storage (device localStorage; in-memory fallback) ---------- */
 var store = (function(){
@@ -1320,9 +1311,7 @@ function renderAdmin(c){
   /* --- Downloads --- */
   h += '<div class="sec-title">⬇️ Downloads</div>' +
     '<button class="btn btn-green" onclick="downloadFullApp()">⬇️ Download the Full App (index.html)</button>' +
-    '<p class="hint" style="margin:8px 2px 13px">One complete file with everything you have posted baked in — use it to make the APK or to give the whole app to anyone. The Admin PIN is <b>not</b> inside it — it is checked with the college server.</p>' +
-    '<button class="btn btn-ghost" onclick="downloadUpdateFile()">⬇️ Download Update File Only</button>' +
-    '<p class="hint" style="margin:8px 2px 0">A small file with only the latest content — <b>not the app itself</b>. Students who already have the app import it from Home → Import Update File (no PIN needed).</p>';
+    '<p class="hint" style="margin:8px 2px 13px">One complete file with everything you have posted baked in — use it to make the APK or to give the whole app to anyone. The Admin PIN is <b>not</b> inside it — it is checked with the college server.</p>';
   /* --- Change PIN --- */
   h += '<div class="sec-title">🔑 Admin PIN</div><div class="card">' +
     '<label class="fl">New PIN (at least 4 digits)</label><input class="inp" id="newPin" type="password" inputmode="numeric" placeholder="••••">' +
@@ -1633,10 +1622,8 @@ function handleImportFile(file, progEl){
   reader.onerror = function(){ progEl.textContent = '❌ Could not open that file. Tap the box and try again.'; };
   reader.readAsText(file);
 }
-document.getElementById('studentImport').addEventListener('change', function(){
-  handleImportFile(this.files && this.files[0], document.getElementById('importProg'));
-  this.value = '';
-});
+/* v11: the Home "Import Update File" card is gone — the app is online now,
+   so students get everything automatically every 30 seconds. */
 
 /* ================= boot ================= */
 (function boot(){
