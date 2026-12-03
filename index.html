@@ -426,7 +426,7 @@ window.SCC_BAKED = null; /*__SCC_BAKED_SLOT__*/
 <script>
 'use strict';
 /* ================= Satkhira City College — Diploma Live App (v1) ================= */
-var APP_VERSION = 13;
+var APP_VERSION = 14;
 
 /* ---------- tiny safe storage (device localStorage; in-memory fallback) ---------- */
 var store = (function(){
@@ -885,9 +885,9 @@ window.__onUpdateApplied = function(ok, msg){
 /* ---------- Auto Update on open (native APK only) ----------
    App khullei nije theke notun version check kore — notun version
    thakle nijei update hoye jay, Settings-e giye tap korte hoy na.
-   Proti ghontay ekbar-er beshi check kore na, jate mobile data
-   nosto na hoy. Settings theke manual tap sob somoy check kore. */
-var AUTO_CHECK_GAP = 3600000; /* 1 ghonta */
+   Dine ekbar-er beshi check kore na, jate mobile data nosto na
+   hoy. Settings theke manual tap sob somoy check kore. */
+var AUTO_CHECK_GAP = 86400000; /* 1 din */
 var autoChecking = false;
 var autoApplying = false;
 function autoUpdateCheck(){
