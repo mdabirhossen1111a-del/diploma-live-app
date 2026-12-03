@@ -5,7 +5,7 @@ Satkhira City College Diploma Live App — notice, class routine, assignment, re
 ## Install koro (Android)
 
 1. **Releases**-e jao (upore Releases section).
-2. **Diploma Live App v14** release theke `Diploma-Live-App-v14.apk` download koro.
+2. **Diploma Live App v17** release theke `Diploma-Live-App-v17.apk` download koro.
 3. APK-ta tap kore **Install** dao. Prothombar "unknown source theke install"-er permission chaile Allow kore dao.
 4. App khule notice/routine pabe; notun update ele Settings → App Update theke nite parbe.
 
