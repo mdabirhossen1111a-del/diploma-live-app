@@ -435,7 +435,7 @@ window.SCC_BAKED = null; /*__SCC_BAKED_SLOT__*/
 <script>
 'use strict';
 /* ================= Satkhira City College — Diploma Live App (v1) ================= */
-var APP_VERSION = 9;
+var APP_VERSION = 10;
 
 /* ---------- tiny safe storage (device localStorage; in-memory fallback) ---------- */
 var store = (function(){
@@ -452,7 +452,7 @@ function lsGet(k, dflt){ try{ var v = store.get(k); return v ? JSON.parse(v) : d
 function lsSet(k, v){ try{ store.set(k, JSON.stringify(v)); }catch(e){} }
 
 /* ---------- state ---------- */
-var K = { items:'scc_items_v1', pin:'scc_pin_v1', api:'scc_api_v1', seen:'scc_seen_v1', seenIds:'scc_seen_ids_v1', tomb:'scc_tomb_v1' };
+var K = { items:'scc_items_v1', pin:'scc_pin_v1', api:'scc_api_v1', seen:'scc_seen_v1', seenIds:'scc_seen_ids_v1', tomb:'scc_tomb_v1', contact:'scc_contact_v1', about:'scc_about_v1' };
 var items = lsGet(K.items, null);
 if (!items) { items = []; lsSet(K.items, items); }
 var tombstones = lsGet(K.tomb, []);
@@ -476,6 +476,26 @@ var apiUrl = store.get(K.api) || APPS_SCRIPT_URL;
 var adminAuthed = false;
 var onlineOk = false;
 var lastSyncTxt = '';
+
+/* ---------- Contact & About pages: editable from Admin Panel, synced like posts ---------- */
+var DEFAULT_CONTACT = { address:'Satkhira City College, Satkhira Sadar, Satkhira-9400,\nKhulna Division, Bangladesh', info:'For admission, results and office information, please visit the college office during office hours or check the Notice Board in this app.' };
+var DEFAULT_ABOUT = { name:'Satkhira City College', est:'Established: 2008 • Satkhira, Bangladesh', text:'is one of the premier educational institutions in Satkhira district, dedicated to excellence in both general and technical Diploma engineering education.', features:['Live college notice board','Day-wise class routine & assignments','Study materials & PDF books inside the app','BTEB CGPA calculator & official links'] };
+var contactInfo = lsGet(K.contact, null) || JSON.parse(JSON.stringify(DEFAULT_CONTACT));
+var aboutInfo = lsGet(K.about, null) || JSON.parse(JSON.stringify(DEFAULT_ABOUT));
+/* Server theke 'contact' / 'about' record ele (Admin onno phone theke bodleche) page duto update koro */
+function applyInfoItems(){
+  var changed = false;
+  items.forEach(function(it){
+    if (it.type === 'contact' && it.body){
+      try { var d = JSON.parse(it.body); if (d && (d.address || d.info) && (it.ts || 0) >= (contactInfo.ts || 0)){ contactInfo = { address:String(d.address || ''), info:String(d.info || ''), ts: it.ts || 0 }; changed = true; } } catch(e){}
+    }
+    if (it.type === 'about' && it.body){
+      try { var d = JSON.parse(it.body); if (d && (d.text || d.name) && (it.ts || 0) >= (aboutInfo.ts || 0)){ aboutInfo = { name:String(d.name || ''), est:String(d.est || ''), text:String(d.text || ''), features: (d.features || []).map(function(f){ return String(f); }), ts: it.ts || 0 }; changed = true; } } catch(e){}
+    }
+  });
+  if (changed){ lsSet(K.contact, contactInfo); lsSet(K.about, aboutInfo); }
+}
+applyInfoItems();
 
 function saveItems(){ lsSet(K.items, items); }
 function saveTomb(){ lsSet(K.tomb, tombstones); }
@@ -886,15 +906,15 @@ function renderAbout(c){
   c.innerHTML = '<div class="card">' +
     '<div style="display:flex;gap:12px;align-items:center;border-bottom:1px solid #f1f5f9;padding-bottom:13px;margin-bottom:12px">' +
     '<span style="width:50px;height:50px;border-radius:15px;background:var(--navy-800);display:flex;align-items:center;justify-content:center;font-size:23px">🎓</span>' +
-    '<div><h3 style="font-size:16px;font-weight:900;color:var(--navy-900)">Satkhira City College</h3><p style="font-size:12px;color:#b45309;font-weight:700">Established: 2008 • Satkhira, Bangladesh</p></div></div>' +
-    '<p style="font-size:12.5px;color:#475569;line-height:1.7"><strong>Satkhira City College</strong> is one of the premier educational institutions in Satkhira district, dedicated to excellence in both general and technical Diploma engineering education.</p>' +
+    '<div><h3 style="font-size:16px;font-weight:900;color:var(--navy-900)">' + esc(aboutInfo.name || '') + '</h3><p style="font-size:12px;color:#b45309;font-weight:700">' + esc(aboutInfo.est || '') + '</p></div></div>' +
+    '<p style="font-size:12.5px;color:#475569;line-height:1.7"><strong>' + esc(aboutInfo.name || '') + '</strong> ' + esc(aboutInfo.text || '') + '</p>' +
     '<div style="background:#f2f7ff;border-radius:13px;padding:13px;margin-top:12px"><h4 style="font-size:12.5px;font-weight:900;color:var(--navy-900);margin-bottom:7px">Diploma Live App Features:</h4>' +
-    '<ul style="font-size:12.5px;color:#334155;line-height:1.8;padding-left:17px"><li>Live college notice board</li><li>Day-wise class routine & assignments</li><li>Study materials & PDF books inside the app</li><li>BTEB CGPA calculator & official links</li></ul></div></div>';
+    '<ul style="font-size:12.5px;color:#334155;line-height:1.8;padding-left:17px">' + (aboutInfo.features || []).map(function(f){ return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div></div>';
 }
 function renderContact(c){
   c.innerHTML = '<div class="card"><h3 style="font-size:15.5px;font-weight:900;color:var(--navy-900);border-bottom:1px solid #f1f5f9;padding-bottom:10px;margin-bottom:13px">Contact</h3>' +
-    '<div style="display:flex;gap:12px;align-items:flex-start"><span class="set-ic" style="background:#eff6ff;width:38px;height:38px;font-size:16px">📍</span><div><h4 style="font-size:12.5px;font-weight:800">Campus Address</h4><p style="font-size:12.5px;color:#64748b;line-height:1.6;margin-top:2px">Satkhira City College, Satkhira Sadar, Satkhira-9400,<br>Khulna Division, Bangladesh</p></div></div>' +
-    '<p class="hint" style="margin-top:14px">For admission, results and office information, please visit the college office during office hours or check the Notice Board in this app.</p></div>';
+    '<div style="display:flex;gap:12px;align-items:flex-start"><span class="set-ic" style="background:#eff6ff;width:38px;height:38px;font-size:16px">📍</span><div><h4 style="font-size:12.5px;font-weight:800">Campus Address</h4><p style="font-size:12.5px;color:#64748b;line-height:1.6;margin-top:2px">' + esc(contactInfo.address || '').replace(/\n/g, '<br>') + '</p></div></div>' +
+    '<p class="hint" style="margin-top:14px">' + esc(contactInfo.info || '') + '</p></div>';
 }
 function renderMore(c){
   c.innerHTML = '<div style="background:var(--navy-800);color:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:12px"><h3 style="font-size:16px;font-weight:900">Student Quick Services</h3><p style="font-size:12px;color:#bfdbfe;margin-top:3px">Satkhira City College Diploma Portal</p></div>' +
@@ -1039,6 +1059,7 @@ function syncNow(silent){
         merged.push(it);
       });
       items = merged; saveItems();
+      applyInfoItems(); /* a synced Contact/About edit updates those pages */
       onlineOk = true;
       lastSyncTxt = new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
       // push anything local that the server does not have yet
@@ -1144,6 +1165,7 @@ function renderDlStats(){
 function addItem(item){
   item.id = uid(); item.ts = Date.now(); item.synced = false;
   items.push(item); saveItems();
+  manageFilter = item.type; /* after posting, Manage Content shows that type so the new post is right there */
   if (apiUrl){
     apiPush(item).then(function(r){
       if (r && r.ok){ item.synced = true; saveItems(); showToast('✅ Posted online — students will see it now'); }
@@ -1170,6 +1192,38 @@ function deleteItem(id){
     }).catch(function(){ showToast('Deleted on this phone; server delete will be retried on next sync'); });
   }
   else showToast('🗑️ Deleted');
+}
+
+/* ---------- Contact & About pages: save as a synced record (no push sent) ---------- */
+function saveInfoItem(type, id, title, data){
+  var rec = { id:id, type:type, title:title, sub:'', body: JSON.stringify(data), url:'', ts: Date.now(), synced:false };
+  var found = false;
+  items.forEach(function(it, ix){ if (it.id === id){ items[ix] = rec; found = true; } });
+  if (!found) items.push(rec);
+  saveItems();
+  if (type === 'contact'){ contactInfo = { address:data.address, info:data.info, ts:rec.ts }; lsSet(K.contact, contactInfo); }
+  if (type === 'about'){ aboutInfo = { name:data.name, est:data.est, text:data.text, features:data.features, ts:rec.ts }; lsSet(K.about, aboutInfo); }
+  if (apiUrl){
+    apiPush(rec).then(function(r){
+      if (r && r.ok){ rec.synced = true; saveItems(); showToast('✅ Saved — students will see it after their next sync'); }
+      else showToast('Saved on this phone, but the server did not confirm. It will retry automatically.');
+      renderAdmin(document.getElementById('view-dynamic'));
+    }).catch(function(){ showToast('Saved on this phone. No internet — it will post automatically when you are back online.'); renderAdmin(document.getElementById('view-dynamic')); });
+  } else {
+    showToast('✅ Saved on this phone. Connect online (Admin Panel → Online Connect) to publish to all students.');
+    renderAdmin(document.getElementById('view-dynamic'));
+  }
+}
+function saveContactInfo(){
+  var a = document.getElementById('ctAddress'), b = document.getElementById('ctInfo');
+  if (!a || !b) return;
+  saveInfoItem('contact', 'contact-info', 'Contact info', { address: (a.value.trim() || DEFAULT_CONTACT.address), info: (b.value.trim() || DEFAULT_CONTACT.info) });
+}
+function saveAboutInfo(){
+  var n = document.getElementById('abName'), e = document.getElementById('abEst'), t = document.getElementById('abText'), f = document.getElementById('abFeatures');
+  if (!n || !e || !t || !f) return;
+  var feats = f.value.split('\n').map(function(s){ return s.trim(); }).filter(function(s){ return s; });
+  saveInfoItem('about', 'about-info', 'About info', { name: (n.value.trim() || DEFAULT_ABOUT.name), est: (e.value.trim() || DEFAULT_ABOUT.est), text: (t.value.trim() || DEFAULT_ABOUT.text), features: (feats.length ? feats : DEFAULT_ABOUT.features) });
 }
 
 /* file reading: photos compressed for the Sheet cell limit; PDFs kept if small */
@@ -1214,6 +1268,7 @@ function readAdminFile(input, progEl, cb){
 
 /* ================= admin panel ================= */
 var adminTab = 'notice';
+var manageFilter = 'all'; /* Manage Content filter: 'all' or one type — set to the posted type after each post */
 var TYPE_LABEL = { notice:'Notice', routine:'Routine', assignment:'Assignment', result:'Result', material:'Material', pdfbook:'PDF Book', link:'Link' };
 function renderAdmin(c){
   if (!adminAuthed){ c.innerHTML = subHeader('Admin Panel') + emptyState('🔒','Admin only','Go to Settings and tap Admin Panel, then enter your PIN.'); return; }
@@ -1234,10 +1289,27 @@ function renderAdmin(c){
     '<div class="seg">' + Object.keys(TYPE_LABEL).map(function(t){
       return '<button class="' + (adminTab === t ? 'on' : '') + '" onclick="adminTab=\'' + t + '\';renderAdmin(document.getElementById(\'view-dynamic\'))">' + TYPE_LABEL[t] + '</button>';
     }).join('') + '</div><div id="adminForm">' + adminFormHtml() + '</div></div>';
-  /* --- Manage --- */
-  h += '<div class="sec-title">🗂️ Manage Content (' + items.filter(function(i){ return tombstones.indexOf(i.id) === -1; }).length + ')</div>';
-  var sorted = items.filter(function(i){ return tombstones.indexOf(i.id) === -1; }).sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
-  if (!sorted.length) h += emptyState('📭','Nothing posted yet','Use “Post New” above to add your first notice, routine, assignment, result, material, book or link.');
+  /* --- Contact & About pages (editable here, synced to all students) --- */
+  h += '<div class="sec-title">📍 Contact Page (editable)</div><div class="card">' +
+    '<label class="fl">Campus Address</label><textarea class="inp" id="ctAddress" rows="3">' + esc(contactInfo.address || '') + '</textarea>' +
+    '<label class="fl" style="margin-top:10px">Info text (under the address)</label><textarea class="inp" id="ctInfo" rows="3">' + esc(contactInfo.info || '') + '</textarea>' +
+    '<button class="btn btn-navy btn-sm" style="margin-top:10px" onclick="saveContactInfo()">💾 Save Contact Page</button>' +
+    '<p class="hint" style="margin-top:8px">Saves on this phone and posts to the college server — every student sees the new address after their next sync (about 30 seconds). No notification is sent.</p></div>';
+  h += '<div class="sec-title">ℹ️ About Page (editable)</div><div class="card">' +
+    '<label class="fl">College name</label><input class="inp" id="abName" value="' + esc(aboutInfo.name || '') + '">' +
+    '<label class="fl" style="margin-top:10px">Established line</label><input class="inp" id="abEst" value="' + esc(aboutInfo.est || '') + '">' +
+    '<label class="fl" style="margin-top:10px">About text</label><textarea class="inp" id="abText" rows="4">' + esc(aboutInfo.text || '') + '</textarea>' +
+    '<label class="fl" style="margin-top:10px">Features (one per line)</label><textarea class="inp" id="abFeatures" rows="4">' + esc((aboutInfo.features || []).join('\n')) + '</textarea>' +
+    '<button class="btn btn-navy btn-sm" style="margin-top:10px" onclick="saveAboutInfo()">💾 Save About Page</button>' +
+    '<p class="hint" style="margin-top:8px">Saves on this phone and posts to the college server — every student sees it after their next sync. No notification is sent.</p></div>';
+  /* --- Manage: separated by type so an old post is easy to find and delete --- */
+  var totalVisible = items.filter(function(i){ return tombstones.indexOf(i.id) === -1 && i.type !== 'contact' && i.type !== 'about'; }).length;
+  h += '<div class="sec-title">🗂️ Manage Content (' + totalVisible + ')</div>';
+  h += '<div class="seg">' + '<button class="' + (manageFilter === 'all' ? 'on' : '') + '" onclick="manageFilter=\'all\';renderAdmin(document.getElementById(\'view-dynamic\'))">All (' + totalVisible + ')</button>' + Object.keys(TYPE_LABEL).map(function(t){
+    return '<button class="' + (manageFilter === t ? 'on' : '') + '" onclick="manageFilter=\'' + t + '\';renderAdmin(document.getElementById(\'view-dynamic\'))">' + TYPE_LABEL[t] + ' (' + counts[t] + ')</button>';
+  }).join('') + '</div>';
+  var sorted = items.filter(function(i){ return tombstones.indexOf(i.id) === -1 && i.type !== 'contact' && i.type !== 'about' && (manageFilter === 'all' || i.type === manageFilter); }).sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+  if (!sorted.length) h += manageFilter === 'all' ? emptyState('📭','Nothing posted yet','Use “Post New” above to add your first notice, routine, assignment, result, material, book or link.') : emptyState('📭','No ' + TYPE_LABEL[manageFilter] + ' yet','Post one from “Post New” above, or tap All to see everything.');
   else h += sorted.map(function(it){
     return '<div class="manage-row"><span class="type-tag">' + (TYPE_LABEL[it.type] || it.type) + '</span>' +
       '<div class="mt"><h5>' + esc(it.title) + '</h5><p>' + fmtDate(it.ts) + (it.synced ? ' • online ✓' : (apiUrl ? ' • on this phone — will post when online' : ' • on this phone')) + '</p></div>' +
