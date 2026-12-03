@@ -426,7 +426,7 @@ window.SCC_BAKED = null; /*__SCC_BAKED_SLOT__*/
 <script>
 'use strict';
 /* ================= Satkhira City College — Diploma Live App (v1) ================= */
-var APP_VERSION = 12;
+var APP_VERSION = 13;
 
 /* ---------- tiny safe storage (device localStorage; in-memory fallback) ---------- */
 var store = (function(){
@@ -443,7 +443,7 @@ function lsGet(k, dflt){ try{ var v = store.get(k); return v ? JSON.parse(v) : d
 function lsSet(k, v){ try{ store.set(k, JSON.stringify(v)); }catch(e){} }
 
 /* ---------- state ---------- */
-var K = { items:'scc_items_v1', pin:'scc_pin_v1', api:'scc_api_v1', seen:'scc_seen_v1', seenIds:'scc_seen_ids_v1', tomb:'scc_tomb_v1', contact:'scc_contact_v1', about:'scc_about_v1' };
+var K = { items:'scc_items_v1', pin:'scc_pin_v1', api:'scc_api_v1', seen:'scc_seen_v1', seenIds:'scc_seen_ids_v1', tomb:'scc_tomb_v1', contact:'scc_contact_v1', about:'scc_about_v1', autochk:'scc_autochk_v1' };
 var items = lsGet(K.items, null);
 if (!items) { items = []; lsSet(K.items, items); }
 var tombstones = lsGet(K.tomb, []);
@@ -861,22 +861,46 @@ function checkForAppUpdate(){
 window.__onUpdateChecked = function(latest){
   latest = parseInt(latest, 10) || 0;
   latestAppVersion = latest;
+  var wasAuto = autoChecking; autoChecking = false;
   if (latest > APP_VERSION){
+    autoApplying = wasAuto;
     updateState = 'applying'; refreshUpdateRow();
     toast('Notun version v' + latest + ' eseche — update hocche…');
     try { if (hasUpdateBridge()) Android.applyUpdate(); else throw new Error('no bridge'); }
-    catch(e){ updateState = 'available'; refreshUpdateRow(); toast('Update korte abar tap korun.'); }
+    catch(e){ autoApplying = false; updateState = 'available'; refreshUpdateRow(); toast('Update korte abar tap korun.'); }
     return;
   }
-  updateState = 'idle'; toast('Tomar app ekdom notun (v' + APP_VERSION + ').');
+  updateState = 'idle';
+  if (!wasAuto) toast('Tomar app ekdom notun (v' + APP_VERSION + ').');
   refreshUpdateRow();
 };
-window.__onUpdateError = function(msg){ updateState = 'idle'; refreshUpdateRow(); toast(msg || 'Update check kora jayni.'); };
+window.__onUpdateError = function(msg){ var wasAuto = autoChecking; autoChecking = false; updateState = 'idle'; refreshUpdateRow(); if (!wasAuto) toast(msg || 'Update check kora jayni.'); };
 window.__onUpdateApplied = function(ok, msg){
+  var wasAuto = autoApplying; autoApplying = false;
   if (ok){ updateState = 'done'; toast(msg || 'Update hoye geche!'); }
-  else { updateState = 'idle'; toast(msg || 'Update kora jayni.'); }
+  else { updateState = 'idle'; if (!wasAuto) toast(msg || 'Update kora jayni.'); }
   refreshUpdateRow();
 };
+
+/* ---------- Auto Update on open (native APK only) ----------
+   App khullei nije theke notun version check kore — notun version
+   thakle nijei update hoye jay, Settings-e giye tap korte hoy na.
+   Proti ghontay ekbar-er beshi check kore na, jate mobile data
+   nosto na hoy. Settings theke manual tap sob somoy check kore. */
+var AUTO_CHECK_GAP = 3600000; /* 1 ghonta */
+var autoChecking = false;
+var autoApplying = false;
+function autoUpdateCheck(){
+  if (!hasUpdateBridge()) return;
+  var last = 0;
+  try { last = parseInt(store.get(K.autochk) || '0', 10) || 0; } catch(e){}
+  if (Date.now() - last < AUTO_CHECK_GAP) return;
+  try { store.set(K.autochk, String(Date.now())); } catch(e){}
+  autoChecking = true;
+  updateState = 'checking'; refreshUpdateRow();
+  try { Android.checkUpdate(APP_VERSION); }
+  catch(e){ autoChecking = false; updateState = 'idle'; refreshUpdateRow(); }
+}
 
 /* ---------- Settings (Admin Panel lives here) ---------- */
 function renderSettings(c){
@@ -1645,6 +1669,7 @@ function handleImportFile(file, progEl){
   }
   renderHomeBits();
   if (apiUrl) syncNow(true);
+  setTimeout(autoUpdateCheck, 3000); /* app khullei notun version thakle nije update hobe */
   setTimeout(function(){
     if (window.__sccHideSplash) window.__sccHideSplash();
     else {
